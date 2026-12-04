@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
 import { useBoardStore } from '@/store/useBoardStore';
 import { ArrowUpRight, X } from 'lucide-react';
@@ -7,7 +8,18 @@ import { ArrowUpRight, X } from 'lucide-react';
 const ChessScene = dynamic(() => import('@/components/ChessScene'), { ssr: false });
 
 export default function Home() {
-  const { selectedProject, selectProject } = useBoardStore();
+  const { selectedProject, selectProject, setProjects, totalContributions } = useBoardStore();
+
+  useEffect(() => {
+    fetch('/api/github')
+      .then((res) => res.json())
+      .then((data) => {
+        if (data?.projects?.length) {
+          setProjects(data.projects, data.totalContributions ?? null);
+        }
+      })
+      .catch(() => {});
+  }, [setProjects]);
 
   return (
     <main className="relative h-screen w-screen overflow-hidden bg-[#050505] text-zinc-100 font-mono">
@@ -19,6 +31,7 @@ export default function Home() {
           </h1>
           <p className="mt-1 text-xs text-zinc-400">
             FULL-STACK ENGINEER // UI ARCHITECT // FIDE 537048953
+            {totalContributions !== null && ` // ${totalContributions} CONTRIBUTIONS`}
           </p>
         </div>
 

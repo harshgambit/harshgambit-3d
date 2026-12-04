@@ -12,8 +12,11 @@ export interface ProjectNode {
 }
 
 interface BoardState {
+  projects: ProjectNode[];
+  totalContributions: number | null;
   selectedProject: ProjectNode | null;
   cameraTarget: [number, number, number];
+  setProjects: (projects: ProjectNode[], totalContributions?: number | null) => void;
   selectProject: (project: ProjectNode | null) => void;
 }
 
@@ -61,8 +64,12 @@ export const PROJECTS: ProjectNode[] = [
 ];
 
 export const useBoardStore = create<BoardState>((set) => ({
+  projects: PROJECTS,
+  totalContributions: null,
   selectedProject: null,
   cameraTarget: [0, 0, 0],
+  setProjects: (projects, totalContributions = null) =>
+    set({ projects, totalContributions }),
   selectProject: (project) =>
     set({
       selectedProject: project,
