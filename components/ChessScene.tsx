@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment, ContactShadows, Float, Text } from '@react-three/drei';
 import * as THREE from 'three';
-import { PROJECTS, ProjectNode, useBoardStore } from '@/store/useBoardStore';
+import { ProjectNode, useBoardStore } from '@/store/useBoardStore';
 
 function getStauntonPoints(type: ProjectNode['pieceType']): THREE.Vector2[] {
   switch (type) {
@@ -21,6 +21,19 @@ function getStauntonPoints(type: ProjectNode['pieceType']): THREE.Vector2[] {
         new THREE.Vector2(0.08, 1.05),
         new THREE.Vector2(0.08, 1.22),
         new THREE.Vector2(0, 1.22),
+      ];
+    case 'queen':
+      return [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.35, 0),
+        new THREE.Vector2(0.33, 0.12),
+        new THREE.Vector2(0.21, 0.22),
+        new THREE.Vector2(0.14, 0.62),
+        new THREE.Vector2(0.23, 0.68),
+        new THREE.Vector2(0.14, 0.74),
+        new THREE.Vector2(0.24, 0.94),
+        new THREE.Vector2(0.06, 1.06),
+        new THREE.Vector2(0, 1.12),
       ];
     case 'rook':
       return [
@@ -112,7 +125,6 @@ function ChessPiece({ project }: { project: ProjectNode }) {
           />
         </mesh>
 
-        {/* Sculpted Knight Crest */}
         {project.pieceType === 'knight' && (
           <mesh castShadow position={[0, 0.85, 0.03]} rotation={[0.25, 0, 0]}>
             <boxGeometry args={[0.18, 0.36, 0.32]} />
@@ -127,7 +139,6 @@ function ChessPiece({ project }: { project: ProjectNode }) {
           </mesh>
         )}
 
-        {/* King Cross Finial */}
         {project.pieceType === 'king' && (
           <mesh castShadow position={[0, 1.28, 0]}>
             <boxGeometry args={[0.16, 0.05, 0.05]} />
@@ -183,7 +194,7 @@ function CameraRig() {
 }
 
 export default function ChessScene() {
-  const { selectProject } = useBoardStore();
+  const { projects, selectProject } = useBoardStore();
 
   return (
     <div className="h-screen w-full bg-[#050505]">
@@ -200,7 +211,7 @@ export default function ChessScene() {
         <pointLight position={[-6, 4, -6]} intensity={1.4} color="#38bdf8" />
 
         <BoardGrid />
-        {PROJECTS.map((proj) => (
+        {projects.map((proj) => (
           <ChessPiece key={proj.id} project={proj} />
         ))}
 
