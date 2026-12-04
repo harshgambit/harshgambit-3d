@@ -1,10 +1,68 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Environment, ContactShadows, Float, Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { PROJECTS, ProjectNode, useBoardStore } from '@/store/useBoardStore';
+
+function getStauntonPoints(type: ProjectNode['pieceType']): THREE.Vector2[] {
+  switch (type) {
+    case 'king':
+      return [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.36, 0),
+        new THREE.Vector2(0.34, 0.12),
+        new THREE.Vector2(0.22, 0.22),
+        new THREE.Vector2(0.14, 0.65),
+        new THREE.Vector2(0.24, 0.72),
+        new THREE.Vector2(0.15, 0.78),
+        new THREE.Vector2(0.22, 0.98),
+        new THREE.Vector2(0.08, 1.05),
+        new THREE.Vector2(0.08, 1.22),
+        new THREE.Vector2(0, 1.22),
+      ];
+    case 'rook':
+      return [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.35, 0),
+        new THREE.Vector2(0.33, 0.12),
+        new THREE.Vector2(0.22, 0.2),
+        new THREE.Vector2(0.16, 0.68),
+        new THREE.Vector2(0.25, 0.74),
+        new THREE.Vector2(0.25, 0.92),
+        new THREE.Vector2(0.16, 0.92),
+        new THREE.Vector2(0.16, 0.82),
+        new THREE.Vector2(0, 0.82),
+      ];
+    case 'bishop':
+      return [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.34, 0),
+        new THREE.Vector2(0.32, 0.12),
+        new THREE.Vector2(0.2, 0.2),
+        new THREE.Vector2(0.13, 0.62),
+        new THREE.Vector2(0.21, 0.68),
+        new THREE.Vector2(0.12, 0.74),
+        new THREE.Vector2(0.19, 0.9),
+        new THREE.Vector2(0.05, 1.08),
+        new THREE.Vector2(0.07, 1.14),
+        new THREE.Vector2(0, 1.14),
+      ];
+    case 'knight':
+    default:
+      return [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.34, 0),
+        new THREE.Vector2(0.32, 0.12),
+        new THREE.Vector2(0.2, 0.22),
+        new THREE.Vector2(0.15, 0.55),
+        new THREE.Vector2(0.22, 0.62),
+        new THREE.Vector2(0.14, 0.68),
+        new THREE.Vector2(0, 0.68),
+      ];
+  }
+}
 
 function ChessPiece({ project }: { project: ProjectNode }) {
   const meshRef = useRef<THREE.Group>(null);
@@ -12,19 +70,21 @@ function ChessPiece({ project }: { project: ProjectNode }) {
   const { selectedProject, selectProject } = useBoardStore();
   const isSelected = selectedProject?.id === project.id;
 
+  const lathePoints = useMemo(() => getStauntonPoints(project.pieceType), [project.pieceType]);
+
   useFrame((_, delta) => {
     if (!meshRef.current) return;
-    const targetY = hovered || isSelected ? 0.45 : 0.15;
+    const targetY = hovered || isSelected ? 0.35 : 0.08;
     meshRef.current.position.y = THREE.MathUtils.lerp(meshRef.current.position.y, targetY, delta * 8);
     if (hovered || isSelected) {
-      meshRef.current.rotation.y += delta * 1.2;
+      meshRef.current.rotation.y += delta * 1.1;
     }
   });
 
   return (
     <group
       ref={meshRef}
-      position={[project.position[0], 0.15, project.position[2]]}
+      position={[project.position[0], 0.08, project.position[2]]}
       onClick={(e) => {
         e.stopPropagation();
         selectProject(isSelected ? null : project);
@@ -39,30 +99,45 @@ function ChessPiece({ project }: { project: ProjectNode }) {
         document.body.style.cursor = 'auto';
       }}
     >
-      <Float speed={2} rotationIntensity={0.1} floatIntensity={0.2}>
-        <mesh castShadow receiveShadow position={[0, 0.1, 0]}>
-          <cylinderGeometry args={[0.32, 0.38, 0.2, 32]} />
-          <meshStandardMaterial color="#111111" metalness={0.9} roughness={0.2} />
-        </mesh>
-
-        <mesh castShadow position={[0, 0.55, 0]}>
-          {project.pieceType === 'king' && <octahedronGeometry args={[0.32, 0]} />}
-          {project.pieceType === 'knight' && <coneGeometry args={[0.28, 0.75, 4]} />}
-          {project.pieceType === 'rook' && <boxGeometry args={[0.42, 0.7, 0.42]} />}
-          {project.pieceType === 'bishop' && <dodecahedronGeometry args={[0.28, 0]} />}
+      <Float speed={1.8} rotationIntensity={0.08} floatIntensity={0.15}>
+        <mesh castShadow receiveShadow>
+          <latheGeometry args={[lathePoints, 32]} />
           <meshPhysicalMaterial
-            color={isSelected || hovered ? '#ffffff' : '#888888'}
+            color={isSelected || hovered ? '#f8fafc' : '#71717a'}
             emissive={isSelected || hovered ? '#38bdf8' : '#000000'}
-            emissiveIntensity={isSelected ? 0.6 : hovered ? 0.3 : 0}
-            metalness={0.85}
-            roughness={0.15}
+            emissiveIntensity={isSelected ? 0.55 : hovered ? 0.25 : 0}
+            metalness={0.88}
+            roughness={0.14}
             clearcoat={1}
           />
         </mesh>
 
+        {/* Sculpted Knight Crest */}
+        {project.pieceType === 'knight' && (
+          <mesh castShadow position={[0, 0.85, 0.03]} rotation={[0.25, 0, 0]}>
+            <boxGeometry args={[0.18, 0.36, 0.32]} />
+            <meshPhysicalMaterial
+              color={isSelected || hovered ? '#f8fafc' : '#71717a'}
+              emissive={isSelected || hovered ? '#38bdf8' : '#000000'}
+              emissiveIntensity={isSelected ? 0.55 : hovered ? 0.25 : 0}
+              metalness={0.88}
+              roughness={0.14}
+              clearcoat={1}
+            />
+          </mesh>
+        )}
+
+        {/* King Cross Finial */}
+        {project.pieceType === 'king' && (
+          <mesh castShadow position={[0, 1.28, 0]}>
+            <boxGeometry args={[0.16, 0.05, 0.05]} />
+            <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.8} />
+          </mesh>
+        )}
+
         <Text
-          position={[0, 1.15, 0]}
-          fontSize={0.16}
+          position={[0, 1.5, 0]}
+          fontSize={0.15}
           color={hovered || isSelected ? '#38bdf8' : '#a1a1aa'}
           anchorX="center"
           anchorY="middle"
@@ -84,8 +159,8 @@ function BoardGrid() {
           <boxGeometry args={[0.98, 0.12, 0.98]} />
           <meshStandardMaterial
             color={isDark ? '#09090b' : '#18181b'}
-            metalness={0.6}
-            roughness={isDark ? 0.3 : 0.5}
+            metalness={0.65}
+            roughness={isDark ? 0.25 : 0.45}
           />
         </mesh>
       );
@@ -101,7 +176,7 @@ function CameraRig() {
   useFrame((state, delta) => {
     vec.set(cameraTarget[0] + 4.5, 5.2, cameraTarget[2] + 5.5);
     state.camera.position.lerp(vec, delta * 3);
-    state.camera.lookAt(cameraTarget[0], 0.4, cameraTarget[2]);
+    state.camera.lookAt(cameraTarget[0], 0.45, cameraTarget[2]);
   });
 
   return null;
@@ -120,9 +195,9 @@ export default function ChessScene() {
         <color attach="background" args={['#050505']} />
         <fog attach="fog" args={['#050505', 8, 22]} />
 
-        <ambientLight intensity={0.4} />
-        <spotLight position={[6, 10, 6]} angle={0.35} penumbra={1} intensity={2.5} castShadow />
-        <pointLight position={[-6, 4, -6]} intensity={1.2} color="#38bdf8" />
+        <ambientLight intensity={0.45} />
+        <spotLight position={[6, 10, 6]} angle={0.35} penumbra={1} intensity={2.6} castShadow />
+        <pointLight position={[-6, 4, -6]} intensity={1.4} color="#38bdf8" />
 
         <BoardGrid />
         {PROJECTS.map((proj) => (
